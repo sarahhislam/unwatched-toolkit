@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNWATCHED Toolkit — FOIA, ALPR Map, Scripts &amp; Flyers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --navy: #0d1226;
+      --navy-surface: #131936;
+      --navy-card: #192142;
+      --sky: #b7d1ea;
+      --quietude: #bdd3e2;
+      --ink: #f4f7fb;
+      --muted: #b8c7dc;
+      --border: #2a3763;
+      --green: #4ade80;
+      --yellow: #facc15;
+      --red: #f87171;
+      --blue: #60a5fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--navy);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .container { width: min(1180px, 92%); margin: 0 auto; }
+
+    /* Top Bar */
+    .topbar {
+      background: #090d1c;
+      border-bottom: 2px solid var(--sky);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: #fff;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: 0.03em;
+    }
+    .brand-mark {
+      background: var(--sky);
+      color: var(--navy);
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      border-radius: 3px;
+    }
+    .nav-links { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+    .nav-btn {
+      background: transparent;
+      color: #cdd9ea;
+      border: none;
+      padding: 0.45rem 0.85rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: rgba(183, 209, 234, 0.18);
+      color: #fff;
+    }
+
+    /* Typography & Layout */
+    .main-content { padding: 2rem 0 3.5rem; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    h1, h2, h3 {
+      font-family: "Barlow Condensed", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #fff;
+    }
+    h1 { font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.05; margin-bottom: 0.6rem; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2.15rem); margin-bottom: 0.3rem; }
+    h3 { font-size: 1.25rem; }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--sky);
+      margin-bottom: 0.4rem;
+    }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .section-header { margin-bottom: 1.25rem; }
+    .section-gap { margin-top: 1.25rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+
+    .card {
+      background: var(--navy-surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #192142 0%, #131936 100%);
+      border: 1.5px solid var(--border);
+      border-left: 8px solid var(--sky);
+      border-radius: 6px;
+      padding: 2rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 4px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--sky); color: var(--navy); }
+    .btn-primary:hover { background: var(--quietude); }
+    .btn-outline { background: transparent; color: #fff; border-color: var(--sky); }
+    .btn-outline:hover { background: rgba(183, 209, 234, 0.14); }
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.82rem; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+    /* Forms */
+    label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--sky); }
+    input[type="text"], input[type="date"], input[type="time"], select, textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      background: #090d1c;
+      color: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--sky); }
+
+    .check-group { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.2rem; }
+    .check-item { display: flex; align-items: flex-start; gap: 0.55rem; cursor: pointer; font-size: 0.92rem; color: var(--ink); }
+    .check-item input { margin-top: 0.22rem; width: 16px; height: 16px; accent-color: var(--sky); }
+
+    /* Badges & Code Output */
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 3px;
+      align-self: flex-start;
+      background: var(--sky);
+      color: var(--navy);
+    }
+    .code-box {
+      background: #090d1c;
+      color: #e6eef7;
+      padding: 1rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    /* Map & Stats */
+    #alpr-map {
+      height: 390px;
+      width: 100%;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      z-index: 1;
+    }
+    .stat-num {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--sky);
+      line-height: 1;
+    }
+    .legend { display: flex; gap: 0.9rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; }
+
+    /* Flyer Canvas Preview */
+    .canvas-wrap {
+      background: #090d1c;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      display: grid;
+      place-items: center;
+    }
+    #flyer-canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Print Script Mode */
+    @media print {
+      body { background: #fff; color: #000; }
+      .topbar, .no-print, .tab-panel:not(#tab-script) { display: none !important; }
+      #tab-script { display: block !important; }
+      .card, .code-box { background: #fff !important; color: #000 !important; border: 1px solid #ccc !important; max-height: none !important; }
+    }
+
+    .footer {
+      background: #090d1c;
+      color: var(--muted);
+      padding: 1.15rem 0;
+      font-size: 0.86rem;
+      border-top: 1px solid var(--border);
+    }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+    .footer a { color: var(--sky); font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav-inner">
+      <a href="#home" class="brand" data-tab-trigger="home">
+        <span class="brand-mark">U</span>
+        <span>UNWATCHED Toolkit</span>
+      </a>
+      <nav class="nav-links" aria-label="Tool navigation">
+        <button type="button" class="nav-btn active" data-tab="home">Overview</button>
+        <button type="button" class="nav-btn" data-tab="foia">FOIA Generator</button>
+        <button type="button" class="nav-btn" data-tab="map">ALPR Map &amp; Dashboard</button>
+        <button type="button" class="nav-btn" data-tab="script">2-Min Comment Builder</button>
+        <button type="button" class="nav-btn" data-tab="flyer">Flyer Generator</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- OVERVIEW -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="hero-card">
+        <span class="eyebrow">GET THE FLOCK OUT • ALL-IN-ONE TOOLKIT</span>
+        <h1>UNWATCHED Toolkit</h1>
+        <p class="muted" style="max-width: 64ch; margin-bottom: 1.25rem;">
+          Four self-contained tools built for researchers, chapter leads, and residents—no logins, no Canva, no spreadsheets required. Everything runs directly in your browser.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" data-tab-trigger="foia">Open FOIA Generator</button>
+          <button type="button" class="btn btn-outline" data-tab-trigger="map">View ALPR Map</button>
+        </div>
+      </div>
+
+      <div class="grid-4 section-gap">
+        <article class="card">
+          <span class="badge">TOOL 1</span>
+          <h3>FOIA Generator</h3>
+          <p class="muted">Pick your state, get the right statute (FOIA, CPRA, TPIA, FOIL, Sunshine Law), copy the request, and download a follow-up reminder.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-tab-trigger="foia" style="margin-top: auto; align-self: flex-start;">Launch →</button>
+        </article>
+        <article class="card">
+          <span class="badge">TOOL 2</span>
+          <h3>ALPR Map &amp; Dashboard</h3>
+          <p class="muted">Interactive U.S. map and renewal/camera charts powered by your Airtable snapshot—or upload a fresh CSV export.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-tab-trigger="map" style="margin-top: auto; align-self: flex-start;">Launch →</button>
+        </article>
+        <article class="card">
+          <span class="badge">TOOL 3</span>
+          <h3>2-Min Comment Builder</h3>
+          <p class="muted">Pick your city and talking points to generate a timed, phone-ready podium script for city council hearings.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-tab-trigger="script" style="margin-top: auto; align-self: flex-start;">Launch →</button>
+        </article>
+        <article class="card">
+          <span class="badge">TOOL 4</span>
+          <h3>Flyer / Slide Generator</h3>
+          <p class="muted">Type your event details and download a ready-to-post dark-navy UNWATCHED PNG slide or printable flyer in one click.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-tab-trigger="flyer" style="margin-top: auto; align-self: flex-start;">Launch →</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- TOOL 1: AUTOMATED FOIA GENERATOR -->
+    <section id="tab-foia" class="tab-panel">
+      <div class="section-header">
+        <span class="eyebrow">TOOL 1 • PUBLIC RECORDS</span>
+        <h2>Automated FOIA / Public Records Request Generator</h2>
+        <p class="muted">Select your state and enter your agency—this automatically formats the right state statute, records scope, and statutory follow-up reminder date.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <label class="field">State Public Records Law
+            <select id="foia-state">
+              <option value="MI">Michigan — FOIA (MCL 15.231 et seq.)</option>
+              <option value="FL">Florida — Sunshine Law (Ch. 119, Fla. Stat.)</option>
+              <option value="TX">Texas — TPIA (Tex. Gov't Code Ch. 552)</option>
+              <option value="CA">California — CPRA (Cal. Gov't Code § 7920.000)</option>
+              <option value="NY">New York — FOIL (N.Y. Pub. Off. Law Art. 6)</option>
+              <option value="IL">Illinois — FOIA (5 ILCS 140)</option>
+              <option value="GA">Georgia — GORA (O.C.G.A. § 50-18-70)</option>
+              <option value="IN">Indiana — APRA (IC 5-14-3)</option>
+              <option value="OH">Ohio — Public Records Act (O.R.C. § 149.43)</option>
+              <option value="WI">Wisconsin — Open Records Law (Wis. Stat. § 19.31)</option>
+              <option value="CO">Colorado — CORA (C.R.S. § 24-72-200.1)</option>
+              <option value="AZ">Arizona — Public Records Law (A.R.S. § 39-121)</option>
+              <option value="OK">Oklahoma — Open Records Act (51 O.S. § 24A.1)</option>
+              <option value="TN">Tennessee — TPRA (T.C.A. § 10-7-503)</option>
+              <option value="VA">Virginia — VFOIA (Va. Code § 2.2-3700)</option>
+            </select>
+          </label>
+          <label class="field">City / Agency Name
+            <input type="text" id="foia-agency" value="Detroit Police Department" placeholder="e.g., Detroit Police Department" />
+          </label>
+          <label class="field">Your Name / Organization (optional)
+            <input type="text" id="foia-sender" placeholder="e.g., UNWATCHED Research Team" />
+          </label>
+          <label class="field">Date You Plan to File
+            <input type="date" id="foia-date" />
+          </label>
+          <div id="foia-deadline-box" class="muted" style="padding: 0.65rem 0.85rem; background: #090d1c; border-radius: 4px; border: 1px solid var(--border);"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="foia-copy-btn">Copy Request</button>
+            <button type="button" class="btn btn-outline btn-sm" id="foia-ics-btn">Download Follow-Up Reminder (.ics)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="badge">GENERATED REQUEST</span>
+          <pre id="foia-output" class="code-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 2: LIVE ALPR / FLOCK MAP & DASHBOARD -->
+    <section id="tab-map" class="tab-panel">
+      <div class="section-header">
+        <span class="eyebrow">TOOL 2 • AIRTABLE SNAPSHOT &amp; CSV IMPORT</span>
+        <h2>Live ALPR / Flock Contract Map &amp; Dashboard</h2>
+        <p class="muted">Interactive map and chart preloaded with your Airtable snapshot (Dec 17, 2026). Upload a fresh Airtable CSV export anytime to update visuals locally.</p>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 1.15rem;">
+        <div class="card"><span class="eyebrow">TRACKED CITIES</span><div class="stat-num" id="stat-cities">0</div></div>
+        <div class="card"><span class="eyebrow">MAPPED CAMERAS</span><div class="stat-num" id="stat-cams">0</div></div>
+        <div class="card"><span class="eyebrow">UP FOR RENEWAL</span><div class="stat-num" id="stat-renewals">0</div></div>
+        <div class="card"><span class="eyebrow">CANCELED / SUSPENDED</span><div class="stat-num" id="stat-ended">0</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.15rem;">
+        <div class="btn-row" style="justify-content: space-between; align-items: center;">
+          <div class="legend">
+            <span><span class="legend-dot" style="background: var(--red);"></span>Active / Tier 1–2</span>
+            <span><span class="legend-dot" style="background: var(--yellow);"></span>Up for Renewal</span>
+            <span><span class="legend-dot" style="background: var(--green);"></span>Canceled / Suspended</span>
+            <span><span class="legend-dot" style="background: var(--blue);"></span>FOIA Filed</span>
+          </div>
+          <label class="btn btn-outline btn-sm" style="margin: 0;">
+            Upload Airtable CSV
+            <input type="file" id="csv-upload" accept=".csv" style="display: none;" />
+          </label>
+        </div>
+        <div id="alpr-map"></div>
+      </div>
+
+      <div class="card">
+        <h3>Mapped Cameras by City</h3>
+        <div style="position: relative; height: 280px; width: 100%;">
+          <canvas id="alpr-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 3: 2-MINUTE PUBLIC COMMENT BUILDER -->
+    <section id="tab-script" class="tab-panel">
+      <div class="section-header no-print">
+        <span class="eyebrow">TOOL 3 • CITY COUNCIL HEARINGS</span>
+        <h2>Public Comment &amp; Hearing Prep Builder</h2>
+        <p class="muted">Pick your city and talking points to generate a timed, ~2-minute script you can read straight from your phone at the podium.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card no-print">
+          <label class="field">City / Council Name
+            <input type="text" id="script-city" value="Detroit" placeholder="e.g., Detroit, Indianapolis, Houston" />
+          </label>
+          <label class="field">Your Name (optional)
+            <input type="text" id="script-name" placeholder="e.g., Sarah" />
+          </label>
+          <div class="field">Select Talking Points</div>
+          <div class="check-group">
+            <label class="check-item"><input type="checkbox" class="tp-check" value="retention" checked /> Data retention &amp; warrantless tracking</label>
+            <label class="check-item"><input type="checkbox" class="tp-check" value="cost" checked /> Taxpayer cost &amp; contract renewals</label>
+            <label class="check-item"><input type="checkbox" class="tp-check" value="sharing" checked /> Third-party &amp; federal agency data sharing</label>
+            <label class="check-item"><input type="checkbox" class="tp-check" value="oversight" checked /> Lack of public oversight &amp; audit logs</label>
+            <label class="check-item"><input type="checkbox" class="tp-check" value="misuse" /> Documented misuse &amp; civil liberties risks</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="script-copy-btn">Copy Script</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print / Save PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content: space-between; align-items: center;">
+            <span class="badge">PODIUM SCRIPT</span>
+            <span id="script-timing" class="muted" style="font-weight: 700;">~2:00 read</span>
+          </div>
+          <pre id="script-output" class="code-box" style="font-family: 'Inter', sans-serif; font-size: 0.96rem;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL 4: ONE-CLICK FLYER / SOCIAL SLIDE GENERATOR -->
+    <section id="tab-flyer" class="tab-panel">
+      <div class="section-header">
+        <span class="eyebrow">TOOL 4 • CHAPTER GRAPHICS</span>
+        <h2>One-Click Flyer / Social Slide Generator</h2>
+        <p class="muted">Type your event details and download a ready-to-post dark-navy UNWATCHED PNG graphic—no Canva login required.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <label class="field">Format
+            <select id="flyer-format">
+              <option value="square">Instagram Slide (1080 × 1080)</option>
+              <option value="flyer">Printable Flyer / Portrait (1080 × 1350)</option>
+            </select>
+          </label>
+          <label class="field">Chapter / Campus / City
+            <input type="text" id="flyer-chapter" value="DETROIT CHAPTER" />
+          </label>
+          <label class="field">Event Headline
+            <input type="text" id="flyer-title" value="GET THE FLOCK OUT TOWN HALL" />
+          </label>
+          <label class="field">Subtitle / Call to Action
+            <input type="text" id="flyer-sub" value="Public oversight, contract transparency &amp; community Q&amp;A" />
+          </label>
+          <div class="grid-2" style="gap: 0.65rem;">
+            <label class="field">Date
+              <input type="text" id="flyer-date" value="Thursday, Jan 14" />
+            </label>
+            <label class="field">Time
+              <input type="text" id="flyer-time" value="6:00 PM EST" />
+            </label>
+          </div>
+          <label class="field">Location
+            <input type="text" id="flyer-location" value="Detroit Public Library • Main Branch" />
+          </label>
+          <button type="button" class="btn btn-primary" id="flyer-download-btn">Download PNG Graphic</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="flyer-canvas" width="1080" height="1080"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>UNWATCHED Toolkit • @unwatchedorg</span>
+      <a href="https://calendar.app.google/2FsZfKcoyU5da3bC9" target="_blank" rel="noopener noreferrer">Book a Call</a>
+    </div>
+  </footer>
+
+  <script>
+    /* ========= TAB SWITCHING ========= */
+    const navBtns = document.querySelectorAll(".nav-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    function switchTab(tabName) {
+      navBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+      if (tabName === "map" && window._leafletMap) {
+        setTimeout(() => window._leafletMap.invalidateSize(), 120);
+      }
+      if (tabName === "flyer") drawFlyer();
+    }
+    navBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.querySelectorAll("[data-tab-trigger]").forEach((el) =>
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchTab(el.dataset.tabTrigger);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      })
+    );
+
+    /* ========= TOOL 1: FOIA GENERATOR ========= */
+    const STATE_LAWS = {
+      MI: { law: "Michigan Freedom of Information Act (MCL 15.231 et seq.)", days: 5, type: "business" },
+      FL: { law: "Florida Sunshine Law (Chapter 119, Florida Statutes)", days: 5, type: "business" },
+      TX: { law: "Texas Public Information Act (Tex. Gov't Code Chapter 552)", days: 10, type: "business" },
+      CA: { law: "California Public Records Act (Cal. Gov't Code § 7920.000 et seq.)", days: 10, type: "calendar" },
+      NY: { law: "New York Freedom of Information Law (N.Y. Pub. Off. Law Article 6)", days: 5, type: "business" },
+      IL: { law: "Illinois Freedom of Information Act (5 ILCS 140)", days: 5, type: "business" },
+      GA: { law: "Georgia Open Records Act (O.C.G.A. § 50-18-70 et seq.)", days: 3, type: "business" },
+      IN: { law: "Indiana Access to Public Records Act (IC 5-14-3)", days: 7, type: "calendar" },
+      OH: { law: "Ohio Public Records Act (O.R.C. § 149.43)", days: 5, type: "business" },
+      WI: { law: "Wisconsin Open Records Law (Wis. Stat. § 19.31 et seq.)", days: 10, type: "business" },
+      CO: { law: "Colorado Open Records Act (C.R.S. § 24-72-200.1 et seq.)", days: 3, type: "business" },
+      AZ: { law: "Arizona Public Records Law (A.R.S. § 39-121 et seq.)", days: 5, type: "business" },
+      OK: { law: "Oklahoma Open Records Act (51 O.S. § 24A.1 et seq.)", days: 5, type: "business" },
+      TN: { law: "Tennessee Public Records Act (T.C.A. § 10-7-503 et seq.)", days: 7, type: "business" },
+      VA: { law: "Virginia Freedom of Information Act (Va. Code § 2.2-3700 et seq.)", days: 5, type: "business" }
+    };
+
+    const foiaDateEl = document.getElementById("foia-date");
+    foiaDateEl.value = new Date().toISOString().split("T")[0];
+
+    function addDays(dateStr, count, type) {
+      const d = new Date(dateStr + "T12:00:00");
+      if (type === "calendar") {
+        d.setDate(d.getDate() + count);
+        return d;
+      }
+      let added = 0;
+      while (added < count) {
+        d.setDate(d.getDate() + 1);
+        const day = d.getDay();
+        if (day !== 0 && day !== 6) added++;
+      }
+      return d;
+    }
+
+    function updateFoia() {
+      const st = document.getElementById("foia-state").value;
+      const agency = document.getElementById("foia-agency").value.trim() || "[Agency Name]";
+      const sender = document.getElementById("foia-sender").value.trim() || "[Your Name]";
+      const info = STATE_LAWS[st];
+      const due = addDays(foiaDateEl.value || new Date().toISOString().split("T")[0], info.days, info.type);
+      const dueStr = due.toISOString().split("T")[0];
+
+      document.getElementById("foia-deadline-box").innerHTML =
+        `<strong>Estimated Statutory Follow-Up:</strong> ${dueStr} (${info.days} ${info.type} days under ${st} law)`;
+
+      document.getElementById("foia-output").textContent =
+`Subject: Public Records Request — ALPR / Flock Safety Contracts, Policies & Audit Logs
+
+To the Records Custodian, ${agency}:
+
+Pursuant to the ${info.law}, I respectfully request electronic copies of the following public records:
+
+1. All current, amended, or expired contracts, master services agreements, purchase orders, invoices, and grant documents between ${agency} and Flock Group, Inc. (Flock Safety) or any other automated license plate reader (ALPR) vendor from January 1, 2024 to the present.
+2. All policies, general orders, standard operating procedures, and retention schedules governing ALPR cameras, data storage duration, and third-party or federal agency data sharing.
+3. All ALPR search audit logs (in CSV or spreadsheet format) covering the past 12 months, including agency name, query date/time, stated reason/case number, and any external/federal agency queries (such as DHS, ICE, CBP, or FBI).
+4. A current inventory or map list of fixed and mobile ALPR camera locations operated or accessed by ${agency}.
+
+I request a waiver or reduction of fees as this request is made in the public interest to inform civic oversight and public reporting. Please provide responsive records electronically (e.g., PDF/CSV) to avoid copying costs, and notify me in writing before incurring any fees.
+
+Under ${info.law}, I look forward to your response within the statutory timeframe (target follow-up: ${dueStr}).
+
+Sincerely,
+${sender}`;
+    }
+
+    ["foia-state", "foia-agency", "foia-sender", "foia-date"].forEach((id) =>
+      document.getElementById(id).addEventListener("input", updateFoia)
+    );
+    updateFoia();
+
+    document.getElementById("foia-copy-btn").addEventListener("click", async (e) => {
+      await navigator.clipboard.writeText(document.getElementById("foia-output").textContent);
+      e.target.textContent = "Copied!";
+      setTimeout(() => (e.target.textContent = "Copy Request"), 1600);
+    });
+
+    document.getElementById("foia-ics-btn").addEventListener("click", () => {
+      const st = document.getElementById("foia-state").value;
+      const agency = document.getElementById("foia-agency").value.trim() || "Agency";
+      const info = STATE_LAWS[st];
+      const due = addDays(foiaDateEl.value || new Date().toISOString().split("T")[0], info.days, info.type);
+      const ymd = due.toISOString().split("T")[0].replace(/-/g, "");
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//UNWATCHED//FOIA Reminder//EN",
+        "BEGIN:VEVENT",
+        `DTSTART;VALUE=DATE:${ymd}`,
+        `DTEND;VALUE=DATE:${ymd}`,
+        `SUMMARY:FOIA Follow-Up: ${agency} (${st})`,
+        `DESCRIPTION:Check response status for ${agency} under ${info.law}.`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      a.download = `FOIA-FollowUp-${agency.replace(/\W+/g, "-")}.ics`;
+      a.click();
+    });
+
+    /* ========= TOOL 2: ALPR MAP & DASHBOARD ========= */
+    let mapData = [
+      { city: "Detroit, MI", lat: 42.3314, lng: -83.0458, cams: 262, status: "active", label: "Tier 1 • Active ($6.25M, expires Jun 2029)" },
+      { city: "Indianapolis, IN", lat: 39.7684, lng: -86.1581, cams: 696, status: "foia", label: "Tier 1 • APRA Filed (due Dec 23, 2026)" },
+      { city: "Houston, TX", lat: 29.7604, lng: -95.3698, cams: 2336, status: "foia", label: "Tier 2 • TPIA Filed ($6.39M cap)" },
+      { city: "New York, NY", lat: 40.7128, lng: -74.006, cams: 1100, status: "foia", label: "Tier 2 • FOIL Filed (due Dec 23, 2026)" },
+      { city: "Los Angeles, CA", lat: 34.0522, lng: -118.2437, cams: 1054, status: "ended", label: "Expired Jul 2026 • CPRA Filed" },
+      { city: "Dallas, TX", lat: 32.7767, lng: -96.797, cams: 925, status: "foia", label: "Tier 2 • $5.74M (321 shut down)" },
+      { city: "Chicago, IL", lat: 41.8781, lng: -87.6298, cams: 851, status: "foia", label: "Tier 2 • Audit due Apr 1, 2027" },
+      { city: "San Diego, CA", lat: 32.7157, lng: -117.1611, cams: 666, status: "ended", label: "Terminated Nov 16, 2026" },
+      { city: "Atlanta, GA", lat: 33.749, lng: -84.388, cams: 654, status: "foia", label: "Tier 2 • GORA due Dec 21, 2026" },
+      { city: "San Jose, CA", lat: 37.3382, lng: -121.8863, cams: 588, status: "foia", label: "Tier 2 • CPRA due Dec 28, 2026" },
+      { city: "Oklahoma City, OK", lat: 35.4676, lng: -97.5164, cams: 565, status: "renewal", label: "Up for renewal Jun 30, 2027 ($270k)" },
+      { city: "Columbus, OH", lat: 39.9612, lng: -82.9988, cams: 428, status: "ended", label: "Expiring Dec 25, 2026 (Suspended)" },
+      { city: "Cleveland, OH", lat: 41.4993, lng: -81.6944, cams: 254, status: "ended", label: "Canceled • Ends Dec 31, 2026" },
+      { city: "Milwaukee, WI", lat: 43.0389, lng: -87.9065, cams: 221, status: "renewal", label: "Up for renewal Jan 26, 2027 ($182.9k)" },
+      { city: "Cottage Grove, MN", lat: 44.8277, lng: -92.9438, cams: 253, status: "renewal", label: "Up for renewal Jun 30, 2027 ($36k)" },
+      { city: "Jersey Village, TX", lat: 29.8877, lng: -95.5666, cams: 306, status: "renewal", label: "Up for renewal Jul 1, 2027 ($140k)" },
+      { city: "Inkster, MI", lat: 42.2928, lng: -83.3105, cams: 20, status: "active", label: "Launching • Safe City Inkster ($2.41M/10yr)" },
+      { city: "Miami-Dade, FL", lat: 25.7617, lng: -80.1918, cams: 150, status: "ended", label: "FDOT Suspended Sept 2026" }
+    ];
+
+    const STATUS_COLORS = { active: "#f87171", renewal: "#facc15", ended: "#4ade80", foia: "#60a5fa" };
+    let mapInstance = null, markerLayer = null, chartInstance = null;
+
+    function initMapAndChart() {
+      if (!mapInstance) {
+        mapInstance = L.map("alpr-map").setView([38.5, -96], 4);
+        window._leafletMap = mapInstance;
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap &copy; CARTO"
+        }).addTo(mapInstance);
+        markerLayer = L.layerGroup().addTo(mapInstance);
+      }
+
+      markerLayer.clearLayers();
+      let totalCams = 0, renewals = 0, ended = 0;
+      mapData.forEach((d) => {
+        totalCams += Number(d.cams) || 0;
+        if (d.status === "renewal") renewals++;
+        if (d.status === "ended") ended++;
+        if (d.lat && d.lng) {
+          L.circleMarker([d.lat, d.lng], {
+            radius: Math.max(6, Math.min(18, Math.sqrt(d.cams || 20) * 0.4)),
+            color: STATUS_COLORS[d.status] || "#b7d1ea",
+            fillColor: STATUS_COLORS[d.status] || "#b7d1ea",
+            fillOpacity: 0.72,
+            weight: 1.5
+          }).bindPopup(`<strong>${d.city}</strong><br>${d.cams} mapped cameras<br>${d.label}`).addTo(markerLayer);
+        }
+      });
+
+      document.getElementById("stat-cities").textContent = mapData.length;
+      document.getElementById("stat-cams").textContent = totalCams.toLocaleString();
+      document.getElementById("stat-renewals").textContent = renewals;
+      document.getElementById("stat-ended").textContent = ended;
+
+      const top = [...mapData].sort((a, b) => (b.cams || 0) - (a.cams || 0)).slice(0, 10);
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(document.getElementById("alpr-chart"), {
+        type: "bar",
+        data: {
+          labels: top.map((x) => x.city),
+          datasets: [{
+            label: "Mapped Cameras",
+            data: top.map((x) => x.cams || 0),
+            backgroundColor: top.map((x) => STATUS_COLORS[x.status] || "#b7d1ea"),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#b8c7dc" }, grid: { display: false } },
+            y: { ticks: { color: "#b8c7dc" }, grid: { color: "#2a3763" } }
+          }
+        }
+      });
+    }
+    initMapAndChart();
+
+    document.getElementById("csv-upload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = reader.result.split(/\r?\n/).filter(Boolean);
+        const headers = lines[0].split(",").map((h) => h.replace(/"/g, "").trim().toLowerCase());
+        const cityIdx = headers.findIndex((h) => h.includes("location") || h.includes("name") || h.includes("city"));
+        const camIdx = headers.findIndex((h) => h.includes("camera"));
+        const statusIdx = headers.findIndex((h) => h.includes("status"));
+        if (cityIdx === -1) return alert("CSV needs a Location, City, or Contract name column.");
+        const parsed = lines.slice(1).map((line) => {
+          const cols = line.split(",").map((c) => c.replace(/"/g, "").trim());
+          const stRaw = (cols[statusIdx] || "").toLowerCase();
+          let status = "active";
+          if (stRaw.includes("renew")) status = "renewal";
+          else if (stRaw.includes("cancel") || stRaw.includes("suspend")) status = "ended";
+          else if (stRaw.includes("foia") || stRaw.includes("filed")) status = "foia";
+          return { city: cols[cityIdx], cams: Number(cols[camIdx]) || 0, status, label: cols[statusIdx] || "Imported from CSV" };
+        }).filter((r) => r.city);
+        if (parsed.length) {
+          mapData = parsed;
+          initMapAndChart();
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    /* ========= TOOL 3: 2-MINUTE COMMENT BUILDER ========= */
+    const TALKING_POINTS = {
+      retention: "Right now, automated license plate readers log where innocent residents drive every single day—to work, to school, to clinics, and to places of worship—without a warrant or suspicion of a crime. Keeping that data for weeks or months turns everyday travel into a searchable database.",
+      cost: "These contracts cost taxpayers hundreds of thousands to millions of dollars that could go toward real community needs, streetlighting, or proven public safety investments. Before approving or renewing any ALPR contract, Council should demand clear evidence of effectiveness.",
+      sharing: "Flock and similar networks don't stay inside one department. When data is shared with outside jurisdictions or federal agencies—including immigration enforcement—our city loses control over how our residents' movements are used.",
+      oversight: "Our community deserves real public oversight: clear data-sharing bans, mandatory public audit logs, independent reviews, and a public Council vote before a single new camera goes up.",
+      misuse: "Across the country, cities have documented real misuse of ALPR systems—from unauthorized officer searches to tracking domestic violence survivors. Without strict guardrails, the risk falls directly on the people you represent."
+    };
+
+    function updateScript() {
+      const city = document.getElementById("script-city").value.trim() || "our city";
+      const name = document.getElementById("script-name").value.trim();
+      const intro = name
+        ? `Good evening Councilmembers. My name is ${name}, and I'm speaking today about ${city}'s automated license plate reader surveillance program.`
+        : `Good evening Councilmembers. I'm speaking today about ${city}'s automated license plate reader surveillance program.`;
+
+      const selected = [...document.querySelectorAll(".tp-check:checked")].map((c) => TALKING_POINTS[c.value]);
+      const body = selected.length ? selected.join("\n\n") : "Please select at least one talking point on the left.";
+      const closing = `Thank you for your time. I urge ${city} to pause expansion, publish full contract and audit logs, and protect residents from warrantless mass surveillance.`;
+
+      const full = `${intro}\n\n${body}\n\n${closing}`;
+      document.getElementById("script-output").textContent = full;
+      const words = full.trim().split(/\s+/).length;
+      const secs = Math.round((words / 135) * 60);
+      const mins = Math.floor(secs / 60);
+      const rem = String(secs % 60).padStart(2, "0");
+      document.getElementById("script-timing").textContent = `${words} words • ~${mins}:${rem} read`;
+    }
+
+    document.getElementById("script-city").addEventListener("input", updateScript);
+    document.getElementById("script-name").addEventListener("input", updateScript);
+    document.querySelectorAll(".tp-check").forEach((c) => c.addEventListener("change", updateScript));
+    updateScript();
+
+    document.getElementById("script-copy-btn").addEventListener("click", async (e) => {
+      await navigator.clipboard.writeText(document.getElementById("script-output").textContent);
+      e.target.textContent = "Copied!";
+      setTimeout(() => (e.target.textContent = "Copy Script"), 1600);
+    });
+
+    /* ========= TOOL 4: FLYER / SOCIAL SLIDE GENERATOR ========= */
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, y);
+          line = words[i] + " ";
+          y += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line.trim(), x, y);
+      return y + lineHeight;
+    }
+
+    function drawFlyer() {
+      const canvas = document.getElementById("flyer-canvas");
+      const format = document.getElementById("flyer-format").value;
+      canvas.width = 1080;
+      canvas.height = format === "flyer" ? 1350 : 1080;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#131936");
+      grad.addColorStop(1, "#090d1c");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#b7d1ea";
+      ctx.fillRect(0, 0, 26, H);
+
+      ctx.strokeStyle = "#2a3763";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(64, 64, W - 128, H - 128);
+
+      ctx.fillStyle = "#b7d1ea";
+      ctx.fillRect(108, 112, 54, 54);
+      ctx.fillStyle = "#0d1226";
+      ctx.font = "800 34px 'Barlow Condensed', sans-serif";
+      ctx.fillText("U", 125, 151);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 38px 'Barlow Condensed', sans-serif";
+      ctx.fillText("UNWATCHED", 180, 151);
+
+      const chapter = (document.getElementById("flyer-chapter").value || "CHAPTER").toUpperCase();
+      ctx.fillStyle = "#b7d1ea";
+      ctx.font = "700 26px Inter, sans-serif";
+      ctx.fillText(chapter, 108, 250);
+
+      const title = (document.getElementById("flyer-title").value || "EVENT TITLE").toUpperCase();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 84px 'Barlow Condensed', sans-serif";
+      let nextY = wrapText(ctx, title, 108, 355, W - 216, 92);
+
+      const sub = document.getElementById("flyer-sub").value || "";
+      ctx.fillStyle = "#b8c7dc";
+      ctx.font = "500 34px Inter, sans-serif";
+      nextY = wrapText(ctx, sub, 108, nextY + 24, W - 216, 48);
+
+      const boxY = Math.max(nextY + 55, H - 355);
+      ctx.fillStyle = "#192142";
+      ctx.fillRect(108, boxY, W - 216, 185);
+      ctx.strokeStyle = "#b7d1ea";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(108, boxY, W - 216, 185);
+
+      ctx.fillStyle = "#b7d1ea";
+      ctx.font = "700 24px Inter, sans-serif";
+      ctx.fillText("WHEN & WHERE", 146, boxY + 50);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 32px Inter, sans-serif";
+      const dateStr = document.getElementById("flyer-date").value || "";
+      const timeStr = document.getElementById("flyer-time").value || "";
+      ctx.fillText(`${dateStr}  •  ${timeStr}`, 146, boxY + 100);
+
+      ctx.fillStyle = "#bdd3e2";
+      ctx.font = "500 28px Inter, sans-serif";
+      ctx.fillText(document.getElementById("flyer-location").value || "", 146, boxY + 148);
+
+      ctx.fillStyle = "#b7d1ea";
+      ctx.font = "700 26px Inter, sans-serif";
+      ctx.fillText("@unwatchedorg  •  unwatchedorg.substack.com", 108, H - 98);
+    }
+
+    ["flyer-format", "flyer-chapter", "flyer-title", "flyer-sub", "flyer-date", "flyer-time", "flyer-location"].forEach((id) =>
+      document.getElementById(id).addEventListener("input", drawFlyer)
+    );
+    drawFlyer();
+
+    document.getElementById("flyer-download-btn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      const slug = (document.getElementById("flyer-title").value || "unwatched-flyer").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      a.download = `${slug}.png`;
+      a.href = document.getElementById("flyer-canvas").toDataURL("image/png");
+      a.click();
+    });
+  </script>
+</body>
+</html>
